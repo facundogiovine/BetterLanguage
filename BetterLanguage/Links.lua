@@ -1,0 +1,20 @@
+local _, ns = ...
+
+-- Swap names inside item/quest links
+function ns.RewriteLinks(text, itemName, questName)
+	if not text or not text:find("|H", 1, true) then return text end
+	return (text:gsub("|H(%a+):(%d+)([^|]*)|h%[(.-)%]|h", function(kind, id, rest, name)
+		local lookup = (kind == "item" and itemName) or (kind == "quest" and questName)
+		local english = lookup and lookup(tonumber(id))
+		if not english then return nil end
+		return "|H" .. kind .. ":" .. id .. rest .. "|h[" .. english .. "]|h"
+	end))
+end
+
+-- Replace first plain substring
+function ns.ReplacePlain(text, old, new)
+	if not text or not old or old == "" then return text end
+	local s, e = text:find(old, 1, true)
+	if not s then return text end
+	return text:sub(1, s - 1) .. new .. text:sub(e + 1)
+end
