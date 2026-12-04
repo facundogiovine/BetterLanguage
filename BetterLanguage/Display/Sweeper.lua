@@ -21,11 +21,30 @@ local function QuestToEnglish(name)
 	return ns.QuestName(ns.SpanishQuestToID(name))
 end
 
+local hooked = setmetatable({}, { __mode = "k" })
+local busy = false
+
+local function Translate(region, text)
+	if busy or not ns.db.enabled then return end
+	local english = ns.TranslateText(text, ItemToEnglish, QuestToEnglish, hooked[region])
+	if not english then return end
+	busy = true
+	region:SetText(english)
+	busy = false
+end
+
+local function Watch(region, spells)
+	if hooked[region] == nil then
+		hooksecurefunc(region, "SetText", Translate)
+	end
+	hooked[region] = spells or false
+end
+
 local function Sweep(frame, spells)
 	for _, region in ipairs({ frame:GetRegions() }) do
 		if region:GetObjectType() == "FontString" and region:IsVisible() then
-			local english = ns.TranslateText(region:GetText(), ItemToEnglish, QuestToEnglish, spells)
-			if english then region:SetText(english) end
+			Watch(region, spells)
+			Translate(region, region:GetText())
 		end
 	end
 	for _, child in ipairs({ frame:GetChildren() }) do
