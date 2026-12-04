@@ -11,8 +11,10 @@ Data\ItemLines.lua
 Data\Quests.lua
 Data\Spells.lua
 Data\Strings.lua
+Data\Zones.lua
 Core.lua
 Links.lua
+Who.lua
 Stats.lua
 QuestIDs.lua
 Harvest.lua
@@ -22,4 +24,5 @@ Display\Chat.lua
 Display\Spells.lua
 Display\Quests.lua
 Display\Windows.lua
+Display\Who.lua
 Display\Sweeper.lua

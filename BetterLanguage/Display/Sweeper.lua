@@ -10,6 +10,7 @@ local SPELL_ROOTS = {
 	"SpellBookFrame", "PlayerSpellsFrame", "PlayerTalentFrame", "TalentFrame", "ClassTalentFrame",
 	"ProfessionsFrame", "TradeSkillFrame", "CraftFrame", "ClassTrainerFrame",
 }
+local WHO_ROOTS = { "WhoFrame" }
 local INTERVAL = 0.5
 
 local function ItemToEnglish(name)
@@ -47,6 +48,10 @@ ns.OnDisplay(function()
 		for _, name in ipairs(SPELL_ROOTS) do
 			local root = _G[name]
 			if root and root.IsVisible and root:IsVisible() then Sweep(root, ns.SpellFromSpanish) end
+		end
+		for _, name in ipairs(WHO_ROOTS) do
+			local root = _G[name]
+			if root and root.IsVisible and root:IsVisible() then Sweep(root, ns.WhoNameToEnglish) end
 		end
 	end)
 end)
