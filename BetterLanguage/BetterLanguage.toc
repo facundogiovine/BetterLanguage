@@ -1,0 +1,16 @@
+## Interface: 16001
+## Title: BetterLanguage
+## Notes: English item, stat and quest names on a Spanish client.
+## Version: 1.0.0
+## SavedVariables: BetterLanguageDB
+
+Core.lua
+Links.lua
+Stats.lua
+Harvest.lua
+Probe.lua
+Display\Tooltip.lua
+Display\Chat.lua
+Display\Quests.lua
+Display\Windows.lua
+Display\AuctionHouse.lua
