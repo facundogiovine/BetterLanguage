@@ -305,5 +305,5 @@ end
 
 function ns.OnLogin()
 	StartSpells()
-	if ns.db.build ~= ns.CurrentBuild() then Start() end
+	if ns.DataBuild() ~= ns.CurrentBuild() then Start() end
 end

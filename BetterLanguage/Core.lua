@@ -13,19 +13,34 @@ function ns.OnDisplay(fn)
 	table.insert(displayQueue, fn)
 end
 
-function ns.ItemName(id)
+-- Harvest first, then built-in
+local function Lookup(field, id)
 	if not id or not ns.db or not ns.db.enabled then return nil end
-	return ns.db.items[id]
+	local builtin = ns.BUILTIN and ns.BUILTIN[field]
+	return ns.db[field][id] or (builtin and builtin[id])
 end
 
-function ns.QuestName(id)
-	if not id or not ns.db or not ns.db.enabled then return nil end
-	return ns.db.quests[id]
+function ns.ItemName(id) return Lookup("items", id) end
+function ns.QuestName(id) return Lookup("quests", id) end
+function ns.SpellName(id) return Lookup("spells", id) end
+function ns.ItemLines(id) return Lookup("itemLines", id) end
+
+function ns.EnglishStrings()
+	if next(ns.db.strings) then return ns.db.strings end
+	return ns.BUILTIN and ns.BUILTIN.strings or {}
 end
 
-function ns.SpellName(id)
-	if not id or not ns.db or not ns.db.enabled then return nil end
-	return ns.db.spells[id]
+-- Build of the data in use
+function ns.DataBuild()
+	return ns.db.build or (ns.BUILTIN and ns.BUILTIN.build)
+end
+
+-- IDs known in either source
+function ns.AllIDs(field)
+	local ids = {}
+	for id in pairs(ns.db[field]) do ids[id] = true end
+	for id in pairs(ns.BUILTIN and ns.BUILTIN[field] or {}) do ids[id] = true end
+	return ids
 end
 
 -- Spell name from client data
@@ -61,9 +76,10 @@ end
 ns.slash[""] = function()
 	local db = ns.db
 	ns.Print(("mode %s, display %s, %d items, %d quests, %d spells"):format(
-		ns.mode, db.enabled and "on" or "off", Count(db.items), Count(db.quests), Count(db.spells)))
-	if db.build ~= ns.CurrentBuild() then
-		ns.Print("English data is missing or from an older build. Set text to English and run /bl harvest.")
+		ns.mode, db.enabled and "on" or "off",
+		Count(ns.AllIDs("items")), Count(ns.AllIDs("quests")), Count(ns.AllIDs("spells"))))
+	if ns.DataBuild() ~= ns.CurrentBuild() then
+		ns.Print("English data is from another game build. New things may stay untranslated; set text to English and run /bl harvest.")
 	end
 end
 
@@ -148,9 +164,9 @@ end
 -- Build indexes a bit per frame
 ns.OnDisplay(function()
 	local ids = {}
-	for id in pairs(ns.db.items) do table.insert(ids, { "item", id }) end
-	for id in pairs(ns.db.quests) do table.insert(ids, { "quest", id }) end
-	for id in pairs(ns.db.spells) do table.insert(ids, { "spell", id }) end
+	for id in pairs(ns.AllIDs("items")) do table.insert(ids, { "item", id }) end
+	for id in pairs(ns.AllIDs("quests")) do table.insert(ids, { "quest", id }) end
+	for id in pairs(ns.AllIDs("spells")) do table.insert(ids, { "spell", id }) end
 	local i = 1
 	local builder = CreateFrame("Frame")
 	builder:SetScript("OnUpdate", function(self)

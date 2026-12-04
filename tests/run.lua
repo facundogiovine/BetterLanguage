@@ -29,7 +29,7 @@ end
 
 test("runner works", function() eq(1 + 1, 2) end)
 
-local files = { "tests/test_links.lua", "tests/test_stats.lua" }
+local files = { "tests/test_links.lua", "tests/test_stats.lua", "tests/test_data.lua" }
 for _, f in ipairs(files) do
 	local chunk = loadfile(f)
 	if chunk then chunk() end

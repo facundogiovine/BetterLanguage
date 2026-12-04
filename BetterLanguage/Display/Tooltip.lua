@@ -2,7 +2,7 @@ local _, ns = ...
 
 ns.OnDisplay(function()
 	local spanish = ns.CollectStatGlobals(_G)
-	local rules = ns.BuildStatRules(spanish, ns.db.strings)
+	local rules = ns.BuildStatRules(spanish, ns.EnglishStrings())
 
 	local function Rewrite(tooltip, id)
 		if not id or not ns.db.enabled then return end
@@ -14,7 +14,7 @@ ns.OnDisplay(function()
 		local first = _G[prefix .. "TextLeft1"]
 		if english and first then first:SetText(english) end
 
-		local englishSpecial = ns.db.itemLines[id]
+		local englishSpecial = ns.ItemLines(id)
 		local special = {}
 		for i = 2, tooltip:NumLines() do
 			local fs = _G[prefix .. "TextLeft" .. i]

@@ -1,9 +1,16 @@
 ## Interface: 16001
 ## Title: BetterLanguage
-## Notes: English item, stat and quest names on a Spanish client.
+## Notes: English item, stat, quest and spell names on a non-English client.
 ## Version: 1.0.0
+## X-License: GPL-3.0-or-later
 ## SavedVariables: BetterLanguageDB
 
+Data\Build.lua
+Data\Items.lua
+Data\ItemLines.lua
+Data\Quests.lua
+Data\Spells.lua
+Data\Strings.lua
 Core.lua
 Links.lua
 Stats.lua
