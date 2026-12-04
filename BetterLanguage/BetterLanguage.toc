@@ -15,6 +15,7 @@ Data\Zones.lua
 Core.lua
 Links.lua
 Who.lua
+Macros.lua
 Stats.lua
 QuestIDs.lua
 Harvest.lua
@@ -25,4 +26,5 @@ Display\Spells.lua
 Display\Quests.lua
 Display\Windows.lua
 Display\Who.lua
+Display\Macros.lua
 Display\Sweeper.lua

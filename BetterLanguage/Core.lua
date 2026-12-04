@@ -112,7 +112,7 @@ function ns.QuestLogEntries()
 	return out
 end
 
-local itemIndex, questIndex, spellIndex = {}, {}, {}
+local itemIndex, questIndex, spellIndex, englishSpellIndex = {}, {}, {}, {}
 
 function ns.SpanishItemToID(name)
 	return name and itemIndex[name]
@@ -171,8 +171,35 @@ local function BuildSpellIndex()
 			i = i + 1
 			local name = ns.ClientSpellName(id)
 			if name and not spellIndex[name] then spellIndex[name] = id end
+			local english = name and ns.SpellName(id)
+			if english then
+				local key = english:lower()
+				if not englishSpellIndex[key] then englishSpellIndex[key] = name end
+			end
 		end
 	end)
+end
+
+function ns.EnglishSpellToLocal(name)
+	return name and englishSpellIndex[name:lower()]
+end
+
+local englishItemIndex
+
+function ns.EnglishItemToLocal(name)
+	if not name then return nil end
+	if not englishItemIndex then
+		englishItemIndex = {}
+		for id in pairs(ns.AllIDs("items")) do
+			local english = ns.ItemName(id)
+			if english then englishItemIndex[english:lower()] = id end
+		end
+	end
+	local id = englishItemIndex[name:lower()]
+	if not id then return nil end
+	local localName = C_Item.GetItemNameByID(id)
+	if not localName then C_Item.RequestLoadItemDataByID(id) end
+	return localName
 end
 
 local function BuildSavedIndex(saved)
