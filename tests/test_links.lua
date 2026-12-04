@@ -158,6 +158,10 @@ test("text tracker objective with dash", function()
 	eq(ns.TranslateText("- Colmillo de lobo: 0/15", toEnglish, questToEnglish), "- Wolf Fang: 0/15")
 end)
 
+test("text quest requirement count", function()
+	eq(ns.TranslateText(" - 1 x Colmillo de lobo", toEnglish, questToEnglish), " - 1 x Wolf Fang")
+end)
+
 test("text spell name", function()
 	local function spells(name) return ({ ["Bola de fuego"] = "Fireball" })[name] end
 	eq(ns.TranslateText("Bola de fuego", toEnglish, questToEnglish, spells), "Fireball")

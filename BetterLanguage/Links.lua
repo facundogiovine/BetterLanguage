@@ -51,6 +51,7 @@ function ns.TranslateText(text, itemToEnglish, questToEnglish, spellToEnglish)
 	end
 	if not english then
 		local lead, name = plain:match("^(%s*%-?%s*%d+/%d+ )(.+)$")
+		if not name then lead, name = plain:match("^(%s*%-?%s*%d+ x )(.+)$") end
 		local item = name and itemToEnglish(name)
 		if item then
 			english = lead .. item
