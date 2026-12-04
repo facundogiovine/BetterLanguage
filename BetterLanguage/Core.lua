@@ -65,6 +65,57 @@ ns.slash["off"] = function()
 	ns.Print("display off")
 end
 
+ns.slash["harvest"] = function()
+	ns.Print("set the game text to English first, then /bl harvest.")
+end
+
+-- Spanish name to ID
+local itemIndex, questIndex = {}, {}
+
+function ns.SpanishItemToID(name)
+	return name and itemIndex[name]
+end
+
+function ns.SpanishQuestToID(name)
+	return name and questIndex[name]
+end
+
+function ns.RememberQuest(name, id)
+	if name and id and id > 0 then questIndex[name] = id end
+end
+
+local function QuestTitle(id)
+	if not C_QuestLog then return nil end
+	if C_QuestLog.GetTitleForQuestID then return C_QuestLog.GetTitleForQuestID(id) end
+	if C_QuestLog.GetQuestInfo then return C_QuestLog.GetQuestInfo(id) end
+end
+
+-- Build indexes a bit per frame
+ns.OnDisplay(function()
+	local ids = {}
+	for id in pairs(ns.db.items) do table.insert(ids, { "item", id }) end
+	for id in pairs(ns.db.quests) do table.insert(ids, { "quest", id }) end
+	local i = 1
+	local builder = CreateFrame("Frame")
+	builder:SetScript("OnUpdate", function(self)
+		for _ = 1, 500 do
+			local entry = ids[i]
+			if not entry then
+				self:SetScript("OnUpdate", nil)
+				return
+			end
+			i = i + 1
+			if entry[1] == "item" then
+				local name = C_Item.GetItemNameByID(entry[2])
+				if name then itemIndex[name] = entry[2] end
+			else
+				local title = QuestTitle(entry[2])
+				if title then questIndex[title] = entry[2] end
+			end
+		end
+	end)
+end)
+
 SLASH_BETTERLANGUAGE1 = "/bl"
 SlashCmdList["BETTERLANGUAGE"] = function(input)
 	local sub, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
