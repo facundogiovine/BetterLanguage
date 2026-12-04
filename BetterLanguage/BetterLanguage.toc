@@ -7,6 +7,7 @@
 Core.lua
 Links.lua
 Stats.lua
+QuestIDs.lua
 Harvest.lua
 Probe.lua
 Display\Tooltip.lua

@@ -3,9 +3,7 @@ local _, ns = ...
 if ns.mode ~= "harvest" then return end
 
 local MAX_ITEM_ID = 400000
-local MAX_QUEST_ID = 100000
 local ITEM_EMPTY_GAP = 20000
-local QUEST_EMPTY_GAP = 3000
 local BATCH_SIZE = 500
 local REQUESTS_PER_FRAME = 50
 local BATCH_TIMEOUT = 5
@@ -69,11 +67,14 @@ local PHASES = {
 			return true
 		end,
 		request = function(id) C_Item.RequestLoadItemDataByID(id) end,
+		idAt = function(pos) return pos end,
 	},
+	-- Walk known quest IDs only
 	quest = {
-		max = MAX_QUEST_ID, gap = QUEST_EMPTY_GAP, store = StoreQuest,
+		max = #ns.QUEST_IDS, gap = math.huge, store = StoreQuest,
 		exists = function() return true end,
 		request = function(id) C_QuestLog.RequestLoadQuestByID(id) end,
+		idAt = function(pos) return ns.QUEST_IDS[pos] end,
 	},
 }
 
@@ -132,8 +133,8 @@ local function OnUpdate()
 	local batch = state.batch
 	local sent = 0
 	while batch.next <= batch.last and sent < REQUESTS_PER_FRAME do
-		local id = batch.next
-		batch.next = id + 1
+		local id = phase.idAt(batch.next)
+		batch.next = batch.next + 1
 		if phase.exists(id) then
 			sent = sent + 1
 			if phase.store(id) then
@@ -196,9 +197,9 @@ local function Start(rest)
 	ns.db.strings = ns.CollectStatGlobals(_G)
 	-- Redo after limit or fix
 	if ns.db.cursor.itemDone and ns.db.cursor.item < MAX_ITEM_ID then ns.db.cursor.itemDone = false end
-	if (ns.db.cursor.questVersion or 1) < 2 then
+	if (ns.db.cursor.questVersion or 1) < 3 then
 		ns.db.cursor.quest = 0
-		ns.db.cursor.questVersion = 2
+		ns.db.cursor.questVersion = 3
 	end
 	state = { phase = "item", lastFound = ns.db.cursor.item, lastPrint = GetTime(), answers = 0, ok = 0, saved = 0 }
 	if ns.db.cursor.itemDone then
