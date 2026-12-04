@@ -13,4 +13,4 @@ Display\Tooltip.lua
 Display\Chat.lua
 Display\Quests.lua
 Display\Windows.lua
-Display\AuctionHouse.lua
+Display\Sweeper.lua
