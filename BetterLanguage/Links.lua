@@ -45,6 +45,11 @@ function ns.TranslateText(text, itemToEnglish, questToEnglish, spellToEnglish)
 	local plain = core or text
 	local english = itemToEnglish(plain) or questToEnglish(plain) or (spellToEnglish and spellToEnglish(plain))
 	if not english then
+		local level, title = plain:match("^(%[%d+%a?%+?%] )(.+)$")
+		local quest = title and questToEnglish(title)
+		if quest then english = level .. quest end
+	end
+	if not english then
 		local lead, name = plain:match("^(%s*%-?%s*%d+/%d+ )(.+)$")
 		local item = name and itemToEnglish(name)
 		if item then

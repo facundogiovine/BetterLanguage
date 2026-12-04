@@ -153,33 +153,93 @@ local function QuestTitle(id)
 	if C_QuestLog.GetQuestInfo then return C_QuestLog.GetQuestInfo(id) end
 end
 
-ns.OnDisplay(function()
+local INDEX_REQUESTS_PER_FRAME = 5
+local INDEX_CHECKS_PER_FRAME = 500
+
+local function BuildSpellIndex()
 	local ids = {}
-	for id in pairs(ns.AllIDs("items")) do table.insert(ids, { "item", id }) end
-	for id in pairs(ns.AllIDs("quests")) do table.insert(ids, { "quest", id }) end
-	for id in pairs(ns.AllIDs("spells")) do table.insert(ids, { "spell", id }) end
+	for id in pairs(ns.AllIDs("spells")) do table.insert(ids, id) end
 	local i = 1
 	local builder = CreateFrame("Frame")
 	builder:SetScript("OnUpdate", function(self)
 		for _ = 1, 2000 do
-			local entry = ids[i]
-			if not entry then
+			local id = ids[i]
+			if not id then
 				self:SetScript("OnUpdate", nil)
 				return
 			end
 			i = i + 1
-			if entry[1] == "item" then
-				local name = C_Item.GetItemNameByID(entry[2])
-				if name then itemIndex[name] = entry[2] end
-			elseif entry[1] == "spell" then
-				local name = ns.ClientSpellName(entry[2])
-				if name and not spellIndex[name] then spellIndex[name] = entry[2] end
+			local name = ns.ClientSpellName(id)
+			if name and not spellIndex[name] then spellIndex[name] = id end
+		end
+	end)
+end
+
+local function BuildSavedIndex(saved)
+	local entries = {}
+	for id in pairs(ns.AllIDs("items")) do table.insert(entries, { "item", id }) end
+	for id in pairs(ns.AllIDs("quests")) do table.insert(entries, { "quest", id }) end
+
+	local events = CreateFrame("Frame")
+	events:RegisterEvent("ITEM_DATA_LOAD_RESULT")
+	events:RegisterEvent("QUEST_DATA_LOAD_RESULT")
+	events:SetScript("OnEvent", function(_, event, id, ok)
+		if not ok then return end
+		if event == "ITEM_DATA_LOAD_RESULT" then
+			local name = C_Item.GetItemNameByID(id)
+			if name then itemIndex[name] = id end
+		else
+			local title = QuestTitle(id)
+			if title then questIndex[title] = id end
+		end
+	end)
+
+	local i = 1
+	local builder = CreateFrame("Frame")
+	builder:SetScript("OnUpdate", function(self)
+		local requests, checks = 0, 0
+		while requests < INDEX_REQUESTS_PER_FRAME and checks < INDEX_CHECKS_PER_FRAME do
+			local entry = entries[i]
+			if not entry then
+				self:SetScript("OnUpdate", nil)
+				saved.build = ns.CurrentBuild()
+				return
+			end
+			i = i + 1
+			checks = checks + 1
+			local kind, id = entry[1], entry[2]
+			if kind == "item" then
+				local name = C_Item.GetItemNameByID(id)
+				if name then
+					itemIndex[name] = id
+				else
+					C_Item.RequestLoadItemDataByID(id)
+					requests = requests + 1
+				end
 			else
-				local title = QuestTitle(entry[2])
-				if title then questIndex[title] = entry[2] end
+				local title = QuestTitle(id)
+				if title then
+					questIndex[title] = id
+				elseif C_QuestLog and C_QuestLog.RequestLoadQuestByID then
+					C_QuestLog.RequestLoadQuestByID(id)
+					requests = requests + 1
+				end
 			end
 		end
 	end)
+end
+
+ns.OnDisplay(function()
+	local locale = GetLocale()
+	ns.db.localIndex = ns.db.localIndex or {}
+	local saved = ns.db.localIndex[locale] or { items = {}, quests = {} }
+	ns.db.localIndex[locale] = saved
+	for name, id in pairs(itemIndex) do saved.items[name] = id end
+	for name, id in pairs(questIndex) do saved.quests[name] = id end
+	itemIndex, questIndex = saved.items, saved.quests
+
+	BuildSpellIndex()
+	if saved.build ~= ns.CurrentBuild() then BuildSavedIndex(saved) end
 end)
 
 SLASH_BETTERLANGUAGE1 = "/bl"

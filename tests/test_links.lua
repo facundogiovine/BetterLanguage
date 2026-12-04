@@ -142,6 +142,22 @@ test("spell name with magic chars", function()
 	eq(ns.TranslateProfessionText("Golpe (x) (Rango 1)", "Golpe (x)", "Strike (x)", noPrefix), "Strike (x)")
 end)
 
+test("text quest with level prefix", function()
+	eq(ns.TranslateText("[15] Una amenaza interna", toEnglish, questToEnglish), "[15] A Threat Within")
+end)
+
+test("text quest with dungeon level prefix", function()
+	eq(ns.TranslateText("[60D] Una amenaza interna", toEnglish, questToEnglish), "[60D] A Threat Within")
+end)
+
+test("text colored quest with level prefix", function()
+	eq(ns.TranslateText("|cff00ff00[15] Una amenaza interna|r", toEnglish, questToEnglish), "|cff00ff00[15] A Threat Within|r")
+end)
+
+test("text tracker objective with dash", function()
+	eq(ns.TranslateText("- Colmillo de lobo: 0/15", toEnglish, questToEnglish), "- Wolf Fang: 0/15")
+end)
+
 test("text spell name", function()
 	local function spells(name) return ({ ["Bola de fuego"] = "Fireball" })[name] end
 	eq(ns.TranslateText("Bola de fuego", toEnglish, questToEnglish, spells), "Fireball")
