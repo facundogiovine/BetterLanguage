@@ -3,7 +3,7 @@ local _, ns = ...
 if ns.mode ~= "harvest" then return end
 
 local MAX_ITEM_ID = 250000
-local MAX_QUEST_ID = 30000
+local MAX_QUEST_ID = 100000
 local ITEM_EMPTY_GAP = 20000
 local QUEST_EMPTY_GAP = 3000
 local BATCH_SIZE = 500
@@ -112,7 +112,7 @@ end
 
 local function StartBatch(phase)
 	local cursor = ns.db.cursor[state.phase]
-	local gap = (state.phase == "item" and ns.db.cursor.full) and math.huge or phase.gap
+	local gap = ns.db.cursor.full and math.huge or phase.gap
 	if cursor >= phase.max or cursor - state.lastFound > gap then
 		NextPhase()
 		return
