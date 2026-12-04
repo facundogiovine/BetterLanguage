@@ -6,6 +6,7 @@ ns.OnDisplay(function()
 
 	local function Rewrite(tooltip, id)
 		if not id or not ns.db.enabled then return end
+		ns.RememberItem(id)
 		local prefix = tooltip.GetName and tooltip:GetName()
 		if not prefix then return end
 

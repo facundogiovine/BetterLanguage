@@ -38,6 +38,11 @@ test("no match", function() eq(ns.TranslateStatLine("Ligado al recogerlo", r), n
 test("whole line only", function() eq(ns.TranslateStatLine("Equipar: +15 Aguante extra", r), nil) end)
 test("set bonus not a rule", function() eq(ns.TranslateStatLine("Bonif.: algo", r), nil) end)
 
+test("template without words ignored", function()
+	local rules = ns.BuildStatRules({ ITEM_MOD_X = "%s", ITEM_MOD_Y = "%s %s" }, { ITEM_MOD_X = "%s!", ITEM_MOD_Y = "%s - %s" })
+	eq(ns.TranslateStatLine("Ligado al recogerlo", rules), nil)
+end)
+
 test("line kind trigger", function() eq(ns.LineKind("Equipar: Aumenta algo.", es), "special") end)
 test("line kind set", function() eq(ns.LineKind("Bonif.: algo", es), "special") end)
 test("line kind set gray", function() eq(ns.LineKind("(3) Bonif.: algo", es), "special") end)

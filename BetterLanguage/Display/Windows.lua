@@ -2,7 +2,9 @@ local _, ns = ...
 
 local function SetFromLink(fs, link)
 	if not fs or not link then return end
-	local english = ns.ItemName(tonumber(link:match("item:(%d+)")))
+	local id = tonumber(link:match("item:(%d+)"))
+	ns.RememberItem(id)
+	local english = ns.ItemName(id)
 	if english then fs:SetText(english) end
 end
 

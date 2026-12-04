@@ -67,16 +67,17 @@ local CAPTURE = {
 }
 
 local function BuildRule(es, en)
-	local esParts, pattern, order = Parse(es), { "^" }, {}
+	local esParts, pattern, order, hasWord = Parse(es), { "^" }, {}, false
 	for _, part in ipairs(esParts) do
 		if type(part) == "string" then
+			if part:find("%a") then hasWord = true end
 			table.insert(pattern, Escape(part))
 		else
 			table.insert(pattern, CAPTURE[part.conv])
 			table.insert(order, part.index)
 		end
 	end
-	if #order == 0 then return nil end
+	if #order == 0 or not hasWord then return nil end
 	table.insert(pattern, "$")
 	return { pattern = table.concat(pattern), order = order, english = Parse(en), length = #es }
 end

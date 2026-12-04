@@ -100,6 +100,7 @@ local function Finish()
 end
 
 local function NextPhase()
+	if state.phase == "item" then ns.db.cursor.itemDone = true end
 	if state.phase == "item" and CanRequestQuests() then
 		state.phase = "quest"
 		state.lastFound = ns.db.cursor.quest
@@ -132,12 +133,12 @@ local function OnUpdate()
 		local id = batch.next
 		batch.next = id + 1
 		if phase.exists(id) then
+			sent = sent + 1
 			if phase.store(id) then
 				state.lastFound = id
 			else
 				batch.pending[id] = true
 				phase.request(id)
-				sent = sent + 1
 			end
 		end
 	end
@@ -170,7 +171,15 @@ local function Start()
 	end
 	ns.db.strings = ns.CollectStatGlobals(_G)
 	state = { phase = "item", lastFound = ns.db.cursor.item, lastPrint = GetTime() }
-	if ns.db.cursor.item >= MAX_ITEM_ID then state.phase = "quest" end
+	if ns.db.cursor.itemDone then
+		if not CanRequestQuests() then
+			state = nil
+			Finish()
+			return
+		end
+		state.phase = "quest"
+		state.lastFound = ns.db.cursor.quest
+	end
 	ns.Print("harvest started; you can keep playing.")
 	driver:SetScript("OnUpdate", OnUpdate)
 end

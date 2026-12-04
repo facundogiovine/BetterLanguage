@@ -80,6 +80,11 @@ function ns.SpanishQuestToID(name)
 	return name and questIndex[name]
 end
 
+function ns.RememberItem(id)
+	local name = id and C_Item.GetItemNameByID(id)
+	if name then itemIndex[name] = id end
+end
+
 function ns.RememberQuest(name, id)
 	if name and id and id > 0 then questIndex[name] = id end
 end
