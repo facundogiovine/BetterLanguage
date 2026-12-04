@@ -124,6 +124,24 @@ test("profession link name mismatch", function()
 	eq(ns.TranslateProfessionText("Algo distinto", "Transmutar: arcanita", "Transmute: Arcanite", function() end), nil)
 end)
 
+local function noPrefix() end
+
+test("spell with rank", function()
+	eq(ns.TranslateProfessionText("Tiro Arcano (Rango 2)", "Tiro Arcano", "Arcane Shot", noPrefix), "Arcane Shot (Rank 2)")
+end)
+
+test("spell with rank no space", function()
+	eq(ns.TranslateProfessionText("Tiro Arcano(Rango 2)", "Tiro Arcano", "Arcane Shot", noPrefix), "Arcane Shot (Rank 2)")
+end)
+
+test("spell with other subtext dropped", function()
+	eq(ns.TranslateProfessionText("Regeneración (Pasivo racial)", "Regeneración", "Regeneration", noPrefix), "Regeneration")
+end)
+
+test("spell name with magic chars", function()
+	eq(ns.TranslateProfessionText("Golpe (x) (Rango 1)", "Golpe (x)", "Strike (x)", noPrefix), "Strike (x) (Rank 1)")
+end)
+
 test("text spell name", function()
 	local function spells(name) return ({ ["Bola de fuego"] = "Fireball" })[name] end
 	eq(ns.TranslateText("Bola de fuego", toEnglish, questToEnglish, spells), "Fireball")

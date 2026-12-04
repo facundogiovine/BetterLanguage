@@ -26,8 +26,17 @@ function ns.TranslateObjective(text, toEnglish)
 	return lead .. english .. rest
 end
 
+local function Escape(s)
+	return (s:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0"))
+end
+
 function ns.TranslateProfessionText(shown, spanishName, english, prefixToEnglish)
 	if shown == spanishName then return english end
+	local subtext = shown:match("^" .. Escape(spanishName) .. "%s*%((.+)%)$")
+	if subtext then
+		local rank = subtext:match("^%S+ (%d+)$")
+		return rank and (english .. " (Rank " .. rank .. ")") or english
+	end
 	local suffix = ": " .. spanishName
 	if #shown <= #suffix or shown:sub(-#suffix) ~= suffix then return nil end
 	local prefix = shown:sub(1, #shown - #suffix)
