@@ -1,6 +1,5 @@
 local _, ns = ...
 
--- Swap names inside item/quest links
 local SPELL_KINDS = { spell = true, enchant = true, talent = true }
 
 function ns.RewriteLinks(text, itemName, questName, spellLink)
@@ -19,7 +18,6 @@ function ns.RewriteLinks(text, itemName, questName, spellLink)
 	end))
 end
 
--- Item name in "Name: x/y"
 function ns.TranslateObjective(text, toEnglish)
 	if not text then return text end
 	local lead, name, rest = text:match("^(%s*%-?%s*)(.-)(: %d+/%d+.*)$")
@@ -28,7 +26,6 @@ function ns.TranslateObjective(text, toEnglish)
 	return lead .. english .. rest
 end
 
--- "Profession: Spell" link text
 function ns.TranslateProfessionText(shown, spanishName, english, prefixToEnglish)
 	if shown == spanishName then return english end
 	local suffix = ": " .. spanishName
@@ -37,7 +34,6 @@ function ns.TranslateProfessionText(shown, spanishName, english, prefixToEnglish
 	return (prefixToEnglish(prefix) or prefix) .. ": " .. english
 end
 
--- Item, quest, spell or objective
 function ns.TranslateText(text, itemToEnglish, questToEnglish, spellToEnglish)
 	if not text or text == "" then return nil end
 	local open, core, close = text:match("^(|c%x%x%x%x%x%x%x%x)(.-)(|r)$")
@@ -57,7 +53,6 @@ function ns.TranslateText(text, itemToEnglish, questToEnglish, spellToEnglish)
 	return core and (open .. english .. close) or english
 end
 
--- Replace first plain substring
 function ns.ReplacePlain(text, old, new)
 	if not text or not old or old == "" then return text end
 	local s, e = text:find(old, 1, true)

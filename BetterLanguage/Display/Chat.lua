@@ -20,7 +20,6 @@ ns.OnDisplay(function()
 		ChatFrame_AddMessageEventFilter(event, Filter)
 	end
 
-	-- Outgoing links in English
 	local function OnTextChanged(editBox)
 		if not ns.db.enabled then return end
 		local text = editBox:GetText()

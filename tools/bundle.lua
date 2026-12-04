@@ -1,5 +1,3 @@
--- Build Data files from harvest
--- usage: lua tools/bundle.lua <SavedVariables file> <questie_quests.lua>
 local savedPath, questiePath = arg[1], arg[2]
 dofile(savedPath)
 local db = BetterLanguageDB
@@ -43,7 +41,6 @@ local function Write(path, field, t)
 	print(("%s: %d entries"):format(path, n))
 end
 
--- Server names win over Questie
 local quests, filled = {}, 0
 for id, name in pairs(db.quests) do quests[id] = name end
 for id, name in pairs(questie) do

@@ -1,4 +1,3 @@
-# Copy addon into WoW Forever
 $source = Join-Path $PSScriptRoot "BetterLanguage"
 $target = "D:\Games\World of Warcraft\_forever_\Interface\AddOns\BetterLanguage"
 

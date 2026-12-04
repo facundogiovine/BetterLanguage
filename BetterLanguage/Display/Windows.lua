@@ -53,7 +53,6 @@ local function UpdateTradeTarget(id)
 	if ns.db.enabled then SetFromLink(_G["TradeRecipientItem" .. id .. "Name"], GetTradeTargetItemLink(id)) end
 end
 
--- Recipe list and reagents
 local function UpdateTradeSkill()
 	if not ns.db.enabled or not TradeSkillFrame then return end
 	local offset = TradeSkillListScrollFrame and FauxScrollFrame_GetOffset(TradeSkillListScrollFrame) or 0
@@ -90,7 +89,6 @@ ns.OnDisplay(function()
 	SafeHook("TradeFrame_UpdatePlayerItem", UpdateTradePlayer)
 	SafeHook("TradeFrame_UpdateTargetItem", UpdateTradeTarget)
 
-	-- Profession window loads later
 	if TradeSkillFrame_Update then
 		HookTradeSkill()
 	else

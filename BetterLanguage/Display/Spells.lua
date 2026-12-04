@@ -9,7 +9,6 @@ local function SetFirstLine(tooltip, english)
 	end
 end
 
--- Cast bar text, set at once
 local function HookCastText(fs)
 	if not fs or not fs.SetText then return end
 	hooksecurefunc(fs, "SetText", function(self, text)
@@ -31,7 +30,6 @@ ns.OnDisplay(function()
 		end
 	end
 
-	-- Talent tooltips by name
 	if GameTooltip.SetTalent then
 		hooksecurefunc(GameTooltip, "SetTalent", function(tooltip)
 			if not ns.db.enabled then return end

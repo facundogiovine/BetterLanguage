@@ -24,7 +24,6 @@ local function SafeHook(name, fn)
 	if type(_G[name]) == "function" then hooksecurefunc(name, fn) end
 end
 
--- Quest log list and details
 local function UpdateQuestLog()
 	if not ns.db.enabled then return end
 	for i = 1, QUESTS_DISPLAYED or 0 do
@@ -56,7 +55,6 @@ local function UpdateQuestLogDetails()
 	end
 end
 
--- Tracker lines
 local function UpdateTracker()
 	if not ns.db.enabled then return end
 	for i = 1, 50 do
@@ -70,7 +68,6 @@ local function UpdateTracker()
 	end
 end
 
--- Quest dialog: detail, reward
 local function UpdateQuestInfo()
 	if not ns.db.enabled then return end
 	local questID = GetQuestID and GetQuestID()
@@ -98,7 +95,6 @@ local function UpdateQuestProgress()
 	end
 end
 
--- Title buttons without quest IDs
 local function SetTitleButton(button)
 	if not button or not button:IsShown() then return end
 	local text = button:GetText()
@@ -128,7 +124,6 @@ local function UpdateGossip()
 	for i = 1, 32 do SetTitleButton(_G["GossipTitleButton" .. i]) end
 end
 
--- Learn log titles for tracker
 local function ScanLog()
 	for _, entry in ipairs(ns.QuestLogEntries()) do ns.RememberQuest(entry.title, entry.id) end
 	if QuestWatchFrame then UpdateTracker() end

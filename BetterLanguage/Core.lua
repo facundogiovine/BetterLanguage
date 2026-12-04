@@ -13,7 +13,6 @@ function ns.OnDisplay(fn)
 	table.insert(displayQueue, fn)
 end
 
--- Harvest first, then built-in
 local function Lookup(field, id)
 	if not id or not ns.db or not ns.db.enabled then return nil end
 	local builtin = ns.BUILTIN and ns.BUILTIN[field]
@@ -30,12 +29,10 @@ function ns.EnglishStrings()
 	return ns.BUILTIN and ns.BUILTIN.strings or {}
 end
 
--- Build of the data in use
 function ns.DataBuild()
 	return ns.db.build or (ns.BUILTIN and ns.BUILTIN.build)
 end
 
--- IDs known in either source
 function ns.AllIDs(field)
 	local ids = {}
 	for id in pairs(ns.db[field]) do ids[id] = true end
@@ -43,7 +40,6 @@ function ns.AllIDs(field)
 	return ids
 end
 
--- Spell name from client data
 function ns.ClientSpellName(id)
 	if C_Spell and C_Spell.GetSpellName then return C_Spell.GetSpellName(id) end
 	if GetSpellInfo then return (GetSpellInfo(id)) end
@@ -53,7 +49,6 @@ function ns.CurrentBuild()
 	return select(2, GetBuildInfo())
 end
 
--- Fill missing keys, keep data
 local function InitDB()
 	BetterLanguageDB = BetterLanguageDB or {}
 	local db = BetterLanguageDB
@@ -97,7 +92,6 @@ ns.slash["harvest"] = function()
 	ns.Print("set the game text to English first, then /bl harvest.")
 end
 
--- Title and ID per log entry
 function ns.QuestLogEntries()
 	local out = {}
 	if C_QuestLog and C_QuestLog.GetInfo then
@@ -118,7 +112,6 @@ function ns.QuestLogEntries()
 	return out
 end
 
--- Spanish name to ID
 local itemIndex, questIndex, spellIndex = {}, {}, {}
 
 function ns.SpanishItemToID(name)
@@ -133,7 +126,6 @@ function ns.SpellFromSpanish(name)
 	return ns.SpellName(ns.SpanishSpellToID(name))
 end
 
--- English text for spell links
 function ns.SpellLink(kind, id, shown)
 	if kind == "talent" then return ns.SpellFromSpanish(shown) end
 	local english = ns.SpellName(id)
@@ -161,7 +153,6 @@ local function QuestTitle(id)
 	if C_QuestLog.GetQuestInfo then return C_QuestLog.GetQuestInfo(id) end
 end
 
--- Build indexes a bit per frame
 ns.OnDisplay(function()
 	local ids = {}
 	for id in pairs(ns.AllIDs("items")) do table.insert(ids, { "item", id }) end

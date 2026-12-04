@@ -1,13 +1,11 @@
 local _, ns = ...
 
--- Windows to check while shown
 local ROOTS = {
 	"ObjectiveTrackerFrame", "QuestMapFrame", "QuestLogFrame", "QuestFrame", "GossipFrame",
 	"LootFrame", "GroupLootContainer", "MerchantFrame", "TradeFrame", "AuctionHouseFrame",
 	"AuctionFrame", "MailFrame", "OpenMailFrame", "KPE_BandejaEntrada", "KPE_MarcoRedaccion",
 }
 
--- Windows that also show spells
 local SPELL_ROOTS = {
 	"SpellBookFrame", "PlayerSpellsFrame", "PlayerTalentFrame", "TalentFrame", "ClassTalentFrame",
 	"ProfessionsFrame", "TradeSkillFrame", "CraftFrame", "ClassTrainerFrame",

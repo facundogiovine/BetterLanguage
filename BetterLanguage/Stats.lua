@@ -14,7 +14,6 @@ for _, name in ipairs(FIXED) do FIXED_SET[name] = true end
 local TRIGGERS = { "ITEM_SPELL_TRIGGER_ONEQUIP", "ITEM_SPELL_TRIGGER_ONUSE", "ITEM_SPELL_TRIGGER_ONPROC" }
 local SET_BONUS = { "ITEM_SET_BONUS", "ITEM_SET_BONUS_GRAY" }
 
--- Names that are not rules
 local NOT_RULES = { SPEED = true }
 for _, n in ipairs(TRIGGERS) do NOT_RULES[n] = true end
 for _, n in ipairs(SET_BONUS) do NOT_RULES[n] = true end
@@ -34,7 +33,6 @@ local function Escape(s)
 	return (s:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0"))
 end
 
--- Split format into literals and tokens
 local function Parse(format)
 	local parts, argIndex, i = {}, 0, 1
 	while i <= #format do
@@ -137,7 +135,6 @@ function ns.TranslateStatLine(line, rules)
 	return nil
 end
 
--- Equip, use, proc, set lines
 function ns.LineKind(line, strings)
 	if not line then return nil end
 	for _, name in ipairs(TRIGGERS) do

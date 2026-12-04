@@ -1,4 +1,3 @@
-# Export QuestieDB quest names to Lua
 param(
 	[string]$Toc = "D:\Games\World of Warcraft\_forever_\Interface\AddOns\QuestieDB\QuestieDB_Forever.toc",
 	[string]$Out = (Join-Path $PSScriptRoot "questie_quests.lua")
@@ -11,7 +10,6 @@ $count = 0
 foreach ($line in [IO.File]::ReadAllLines($Toc)) {
 	if ($line -match '^## X-Quest-(\d+)-S: (.+)$') {
 		$bytes = [Convert]::FromBase64String($matches[2])
-		# CBOR map, key 1, string
 		$i = 0
 		$info = $bytes[$i] -band 0x1F
 		if (($bytes[$i] -shr 5) -ne 5) { continue }

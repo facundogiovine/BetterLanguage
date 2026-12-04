@@ -72,7 +72,6 @@ local PHASES = {
 		idAt = function(pos) return pos end,
 		kind = "item", size = BATCH_SIZE, timeout = BATCH_TIMEOUT,
 	},
-	-- Walk known quest IDs only
 	quest = {
 		max = #ns.QUEST_IDS, gap = math.huge, store = StoreQuest,
 		exists = function() return true end,
@@ -80,7 +79,6 @@ local PHASES = {
 		idAt = function(pos) return ns.QUEST_IDS[pos] end,
 		kind = "quest", size = BATCH_SIZE, timeout = BATCH_TIMEOUT,
 	},
-	-- Missing quests, slowly
 	retry = {
 		max = 0, gap = math.huge, store = StoreQuest,
 		exists = function() return true end,
@@ -185,7 +183,6 @@ local function OnUpdate()
 	end
 end
 
--- Late answers still get saved
 local function Resolve(kind, id, ok)
 	local current = state and PHASES[state.phase].kind == kind
 	if current and state.batch then state.batch.pending[id] = nil end
@@ -233,7 +230,6 @@ local function Start(rest)
 		ns.db.cursor = { item = 0, quest = 0, build = build, full = ns.db.cursor.full }
 	end
 	ns.db.strings = ns.CollectStatGlobals(_G)
-	-- Redo after limit or fix
 	if ns.db.cursor.itemDone and ns.db.cursor.item < MAX_ITEM_ID then ns.db.cursor.itemDone = false end
 	if (ns.db.cursor.questVersion or 1) < 3 then
 		ns.db.cursor.quest = 0
@@ -266,12 +262,10 @@ driver:SetScript("OnEvent", function(_, event, id, ok)
 		local questID = GetQuestID and GetQuestID()
 		if questID and questID > 0 then ns.db.quests[questID] = GetTitleText() end
 	elseif event == "QUEST_LOG_UPDATE" and ns.db then
-		-- Save titles seen in log
 		for _, entry in ipairs(ns.QuestLogEntries()) do ns.db.quests[entry.id] = entry.title end
 	end
 end)
 
--- Spells are local, scan fast
 local MAX_SPELL_ID = 1500000
 local SPELLS_PER_FRAME = 5000
 local spellDriver = CreateFrame("Frame")

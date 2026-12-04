@@ -1,4 +1,3 @@
--- Minimal test runner
 local passed, failed = 0, 0
 local current = "?"
 

@@ -28,7 +28,6 @@ ns.OnDisplay(function()
 				end
 			end
 		end
-		-- Swap only when counts match
 		if englishSpecial and #englishSpecial == #special then
 			for i, fs in ipairs(special) do fs:SetText(englishSpecial[i]) end
 		end
