@@ -1,0 +1,203 @@
+local _, ns = ...
+
+if ns.mode ~= "harvest" then return end
+
+local MAX_ITEM_ID = 250000
+local MAX_QUEST_ID = 30000
+local ITEM_EMPTY_GAP = 20000
+local QUEST_EMPTY_GAP = 3000
+local BATCH_SIZE = 200
+local REQUESTS_PER_FRAME = 20
+local BATCH_TIMEOUT = 10
+local PROGRESS_EVERY = 10
+
+local driver = CreateFrame("Frame")
+local state
+
+local scanTooltip
+local function TooltipLines(id)
+	local lines = {}
+	if C_TooltipInfo and C_TooltipInfo.GetItemByID then
+		local data = C_TooltipInfo.GetItemByID(id)
+		for _, line in ipairs(data and data.lines or {}) do
+			table.insert(lines, line.leftText)
+		end
+		return lines
+	end
+	if not scanTooltip then
+		scanTooltip = CreateFrame("GameTooltip", "BetterLanguageScanTooltip", nil, "GameTooltipTemplate")
+	end
+	scanTooltip:SetOwner(WorldFrame, "ANCHOR_NONE")
+	scanTooltip:SetHyperlink("item:" .. id)
+	for i = 1, scanTooltip:NumLines() do
+		local fs = _G["BetterLanguageScanTooltipTextLeft" .. i]
+		table.insert(lines, fs and fs:GetText())
+	end
+	scanTooltip:Hide()
+	return lines
+end
+
+local function StoreItem(id)
+	local name = C_Item.GetItemNameByID(id)
+	if not name then return false end
+	ns.db.items[id] = name
+	local special = {}
+	for _, text in ipairs(TooltipLines(id)) do
+		if ns.LineKind(text, _G) then table.insert(special, text) end
+	end
+	ns.db.itemLines[id] = #special > 0 and special or nil
+	return true
+end
+
+local function QuestTitle(id)
+	if C_QuestLog.GetTitleForQuestID then return C_QuestLog.GetTitleForQuestID(id) end
+	if C_QuestLog.GetQuestInfo then return C_QuestLog.GetQuestInfo(id) end
+end
+
+local function StoreQuest(id)
+	local title = QuestTitle(id)
+	if not title or title == "" then return false end
+	ns.db.quests[id] = title
+	return true
+end
+
+local PHASES = {
+	item = {
+		max = MAX_ITEM_ID, gap = ITEM_EMPTY_GAP, store = StoreItem,
+		exists = function(id)
+			if C_Item.DoesItemExistByID then return C_Item.DoesItemExistByID(id) end
+			return true
+		end,
+		request = function(id) C_Item.RequestLoadItemDataByID(id) end,
+	},
+	quest = {
+		max = MAX_QUEST_ID, gap = QUEST_EMPTY_GAP, store = StoreQuest,
+		exists = function() return true end,
+		request = function(id) C_QuestLog.RequestLoadQuestByID(id) end,
+	},
+}
+
+local function CanRequestQuests()
+	return C_QuestLog and C_QuestLog.RequestLoadQuestByID and (C_QuestLog.GetTitleForQuestID or C_QuestLog.GetQuestInfo)
+end
+
+local function Count(t)
+	local n = 0
+	for _ in pairs(t) do n = n + 1 end
+	return n
+end
+
+local function Finish()
+	driver:SetScript("OnUpdate", nil)
+	ns.db.build = ns.CurrentBuild()
+	ns.db.strings = ns.CollectStatGlobals(_G)
+	state = nil
+	ns.Print(("harvest done: %d items, %d quests. Switch text back to Spanish."):format(
+		Count(ns.db.items), Count(ns.db.quests)))
+	if not CanRequestQuests() then
+		ns.Print("this client cannot look up quests by ID; quest names are saved as you see them in English.")
+	end
+end
+
+local function NextPhase()
+	if state.phase == "item" and CanRequestQuests() then
+		state.phase = "quest"
+		state.lastFound = ns.db.cursor.quest
+		state.batch = nil
+	else
+		Finish()
+	end
+end
+
+local function StartBatch(phase)
+	local cursor = ns.db.cursor[state.phase]
+	if cursor >= phase.max or cursor - state.lastFound > phase.gap then
+		NextPhase()
+		return
+	end
+	state.batch = { first = cursor + 1, last = math.min(cursor + BATCH_SIZE, phase.max), pending = {} }
+	state.batch.next = state.batch.first
+	state.batch.started = GetTime()
+end
+
+local function OnUpdate()
+	local phase = PHASES[state.phase]
+	if not state.batch then
+		StartBatch(phase)
+		return
+	end
+	local batch = state.batch
+	local sent = 0
+	while batch.next <= batch.last and sent < REQUESTS_PER_FRAME do
+		local id = batch.next
+		batch.next = id + 1
+		if phase.exists(id) then
+			if phase.store(id) then
+				state.lastFound = id
+			else
+				batch.pending[id] = true
+				phase.request(id)
+				sent = sent + 1
+			end
+		end
+	end
+	local done = batch.next > batch.last and (next(batch.pending) == nil or GetTime() - batch.started > BATCH_TIMEOUT)
+	if done then
+		ns.db.cursor[state.phase] = batch.last
+		state.batch = nil
+	end
+	if GetTime() - state.lastPrint > PROGRESS_EVERY then
+		state.lastPrint = GetTime()
+		ns.Print(("harvest %s %d / %d"):format(state.phase, ns.db.cursor[state.phase], phase.max))
+	end
+end
+
+local function Resolve(id, ok)
+	local batch = state and state.batch
+	if not batch or not batch.pending[id] then return end
+	batch.pending[id] = nil
+	if ok and PHASES[state.phase].store(id) then state.lastFound = id end
+end
+
+local function Start()
+	if state then
+		ns.Print("harvest already running")
+		return
+	end
+	local build = ns.CurrentBuild()
+	if ns.db.cursor.build ~= build then
+		ns.db.cursor = { item = 0, quest = 0, build = build }
+	end
+	ns.db.strings = ns.CollectStatGlobals(_G)
+	state = { phase = "item", lastFound = ns.db.cursor.item, lastPrint = GetTime() }
+	if ns.db.cursor.item >= MAX_ITEM_ID then state.phase = "quest" end
+	ns.Print("harvest started; you can keep playing.")
+	driver:SetScript("OnUpdate", OnUpdate)
+end
+
+driver:RegisterEvent("ITEM_DATA_LOAD_RESULT")
+driver:RegisterEvent("QUEST_DATA_LOAD_RESULT")
+driver:RegisterEvent("QUEST_LOG_UPDATE")
+driver:RegisterEvent("QUEST_DETAIL")
+driver:SetScript("OnEvent", function(_, event, id, ok)
+	if event == "ITEM_DATA_LOAD_RESULT" then
+		if state and state.phase == "item" then Resolve(id, ok) end
+	elseif event == "QUEST_DATA_LOAD_RESULT" then
+		if state and state.phase == "quest" then Resolve(id, ok) end
+	elseif event == "QUEST_DETAIL" then
+		local questID = GetQuestID and GetQuestID()
+		if questID and questID > 0 then ns.db.quests[questID] = GetTitleText() end
+	elseif event == "QUEST_LOG_UPDATE" and ns.db then
+		-- Save titles seen in log
+		for i = 1, GetNumQuestLogEntries() do
+			local title, _, _, isHeader, _, _, _, questID = GetQuestLogTitle(i)
+			if not isHeader and questID and questID > 0 then ns.db.quests[questID] = title end
+		end
+	end
+end)
+
+ns.slash["harvest"] = Start
+
+function ns.OnLogin()
+	if ns.db.build ~= ns.CurrentBuild() then Start() end
+end
