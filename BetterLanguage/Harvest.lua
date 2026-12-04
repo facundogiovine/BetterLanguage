@@ -8,6 +8,8 @@ local BATCH_SIZE = 500
 local REQUESTS_PER_FRAME = 50
 local BATCH_TIMEOUT = 5
 local PROGRESS_EVERY = 10
+local RETRY_BATCH_SIZE = 50
+local RETRY_TIMEOUT = 15
 
 local driver = CreateFrame("Frame")
 local state
@@ -68,6 +70,7 @@ local PHASES = {
 		end,
 		request = function(id) C_Item.RequestLoadItemDataByID(id) end,
 		idAt = function(pos) return pos end,
+		kind = "item", size = BATCH_SIZE, timeout = BATCH_TIMEOUT,
 	},
 	-- Walk known quest IDs only
 	quest = {
@@ -75,8 +78,31 @@ local PHASES = {
 		exists = function() return true end,
 		request = function(id) C_QuestLog.RequestLoadQuestByID(id) end,
 		idAt = function(pos) return ns.QUEST_IDS[pos] end,
+		kind = "quest", size = BATCH_SIZE, timeout = BATCH_TIMEOUT,
+	},
+	-- Missing quests, slowly
+	retry = {
+		max = 0, gap = math.huge, store = StoreQuest,
+		exists = function() return true end,
+		request = function(id) C_QuestLog.RequestLoadQuestByID(id) end,
+		idAt = function(pos) return state.retryList[pos] end,
+		kind = "quest", size = RETRY_BATCH_SIZE, timeout = RETRY_TIMEOUT,
 	},
 }
+
+local function EnterRetry()
+	local list = {}
+	for _, id in ipairs(ns.QUEST_IDS) do
+		if not ns.db.quests[id] then table.insert(list, id) end
+	end
+	state.phase = "retry"
+	state.retryList = list
+	state.batch = nil
+	state.answers, state.ok, state.saved = 0, 0, 0
+	ns.db.cursor.retry = 0
+	PHASES.retry.max = #list
+	ns.Print(("retrying %d missing quests slowly"):format(#list))
+end
 
 local function CanRequestQuests()
 	return C_QuestLog and C_QuestLog.RequestLoadQuestByID and (C_QuestLog.GetTitleForQuestID or C_QuestLog.GetQuestInfo)
@@ -107,6 +133,8 @@ local function NextPhase()
 		state.lastFound = ns.db.cursor.quest
 		state.batch = nil
 		state.answers, state.ok, state.saved = 0, 0, 0
+	elseif state.phase == "quest" then
+		EnterRetry()
 	else
 		Finish()
 	end
@@ -119,7 +147,7 @@ local function StartBatch(phase)
 		NextPhase()
 		return
 	end
-	state.batch = { first = cursor + 1, last = math.min(cursor + BATCH_SIZE, phase.max), pending = {} }
+	state.batch = { first = cursor + 1, last = math.min(cursor + phase.size, phase.max), pending = {} }
 	state.batch.next = state.batch.first
 	state.batch.started = GetTime()
 end
@@ -145,7 +173,7 @@ local function OnUpdate()
 			end
 		end
 	end
-	local done = batch.next > batch.last and (next(batch.pending) == nil or GetTime() - batch.started > BATCH_TIMEOUT)
+	local done = batch.next > batch.last and (next(batch.pending) == nil or GetTime() - batch.started > phase.timeout)
 	if done then
 		ns.db.cursor[state.phase] = batch.last
 		state.batch = nil
@@ -159,10 +187,10 @@ end
 
 -- Late answers still get saved
 local function Resolve(kind, id, ok)
-	local batch = state and state.phase == kind and state.batch
-	if batch then batch.pending[id] = nil end
+	local current = state and PHASES[state.phase].kind == kind
+	if current and state.batch then state.batch.pending[id] = nil end
 	local saved = ok and PHASES[kind].store(id)
-	if state and state.phase == kind then
+	if current then
 		state.answers = state.answers + 1
 		if ok then state.ok = state.ok + 1 end
 		if saved then
@@ -173,6 +201,16 @@ local function Resolve(kind, id, ok)
 end
 
 local function Start(rest)
+	if rest == "retry" then
+		if state then
+			ns.Print("harvest already running")
+			return
+		end
+		state = { lastFound = 0, lastPrint = GetTime(), answers = 0, ok = 0, saved = 0 }
+		EnterRetry()
+		driver:SetScript("OnUpdate", OnUpdate)
+		return
+	end
 	local full = rest == "full"
 	if full then
 		ns.db.cursor.full = true
