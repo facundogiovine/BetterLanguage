@@ -126,12 +126,12 @@ end)
 
 local function noPrefix() end
 
-test("spell with rank", function()
-	eq(ns.TranslateProfessionText("Tiro Arcano (Rango 2)", "Tiro Arcano", "Arcane Shot", noPrefix), "Arcane Shot (Rank 2)")
+test("spell with rank dropped", function()
+	eq(ns.TranslateProfessionText("Tiro Arcano (Rango 2)", "Tiro Arcano", "Arcane Shot", noPrefix), "Arcane Shot")
 end)
 
 test("spell with rank no space", function()
-	eq(ns.TranslateProfessionText("Tiro Arcano(Rango 2)", "Tiro Arcano", "Arcane Shot", noPrefix), "Arcane Shot (Rank 2)")
+	eq(ns.TranslateProfessionText("Tiro Arcano(Rango 2)", "Tiro Arcano", "Arcane Shot", noPrefix), "Arcane Shot")
 end)
 
 test("spell with other subtext dropped", function()
@@ -139,7 +139,7 @@ test("spell with other subtext dropped", function()
 end)
 
 test("spell name with magic chars", function()
-	eq(ns.TranslateProfessionText("Golpe (x) (Rango 1)", "Golpe (x)", "Strike (x)", noPrefix), "Strike (x) (Rank 1)")
+	eq(ns.TranslateProfessionText("Golpe (x) (Rango 1)", "Golpe (x)", "Strike (x)", noPrefix), "Strike (x)")
 end)
 
 test("text spell name", function()
