@@ -6,9 +6,9 @@ local MAX_ITEM_ID = 250000
 local MAX_QUEST_ID = 30000
 local ITEM_EMPTY_GAP = 20000
 local QUEST_EMPTY_GAP = 3000
-local BATCH_SIZE = 200
-local REQUESTS_PER_FRAME = 20
-local BATCH_TIMEOUT = 10
+local BATCH_SIZE = 500
+local REQUESTS_PER_FRAME = 50
+local BATCH_TIMEOUT = 5
 local PROGRESS_EVERY = 10
 
 local driver = CreateFrame("Frame")
@@ -112,7 +112,8 @@ end
 
 local function StartBatch(phase)
 	local cursor = ns.db.cursor[state.phase]
-	if cursor >= phase.max or cursor - state.lastFound > phase.gap then
+	local gap = (state.phase == "item" and ns.db.cursor.full) and math.huge or phase.gap
+	if cursor >= phase.max or cursor - state.lastFound > gap then
 		NextPhase()
 		return
 	end
@@ -160,14 +161,27 @@ local function Resolve(id, ok)
 	if ok and PHASES[state.phase].store(id) then state.lastFound = id end
 end
 
-local function Start()
+local function Start(rest)
+	local full = rest == "full"
+	if full then
+		ns.db.cursor.full = true
+		ns.db.cursor.itemDone = false
+		ns.db.build = nil
+		ns.Print("full scan: every item ID up to " .. MAX_ITEM_ID .. ", no early stop.")
+	end
 	if state then
-		ns.Print("harvest already running")
+		if full and state.phase == "quest" then
+			state.phase = "item"
+			state.batch = nil
+			state.lastFound = ns.db.cursor.item
+		elseif not full then
+			ns.Print("harvest already running")
+		end
 		return
 	end
 	local build = ns.CurrentBuild()
 	if ns.db.cursor.build ~= build then
-		ns.db.cursor = { item = 0, quest = 0, build = build }
+		ns.db.cursor = { item = 0, quest = 0, build = build, full = ns.db.cursor.full }
 	end
 	ns.db.strings = ns.CollectStatGlobals(_G)
 	state = { phase = "item", lastFound = ns.db.cursor.item, lastPrint = GetTime() }
