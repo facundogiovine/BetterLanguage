@@ -107,6 +107,14 @@ Places covered:
 - Profession/craft windows (recipe and reagent names).
 - Item names inside quest objectives ("Wolf Fang: 3/8").
 
+### Spells and talents (added 2026-12-04)
+
+Spell and talent names in English, descriptions stay Spanish. Covered: spell, aura
+and talent tooltip titles, spellbook, talent tree, trainer and profession windows,
+cast bars, and spell/talent/profession links in chat (incoming and outgoing).
+Spell names are read from client data during harvest (no server requests), IDs
+1..1,500,000, stored in `spells[id]`.
+
 ### Stats
 
 English for: base stats, armor, damage, speed, DPS, resistances, block, and

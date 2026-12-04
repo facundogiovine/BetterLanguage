@@ -85,6 +85,50 @@ test("text unrelated", function()
 	eq(ns.TranslateText("Habla con el lobo", toEnglish, questToEnglish), nil)
 end)
 
+local function spellLink(kind, id, shown)
+	if kind == "spell" and id == 133 then return "Fireball" end
+	if kind == "talent" and shown == "Ira" then return "Wrath" end
+end
+
+test("spell link", function()
+	eq(ns.RewriteLinks("|cff71d5ff|Hspell:133:0|h[Bola de fuego]|h|r", items, quests, spellLink),
+		"|cff71d5ff|Hspell:133:0|h[Fireball]|h|r")
+end)
+
+test("talent link uses shown name", function()
+	eq(ns.RewriteLinks("|Htalent:999:1|h[Ira]|h", items, quests, spellLink), "|Htalent:999:1|h[Wrath]|h")
+end)
+
+test("spell link without handler untouched", function()
+	local s = "|Hspell:133|h[Bola de fuego]|h"
+	eq(ns.RewriteLinks(s, items, quests), s)
+end)
+
+test("profession link keeps prefix shape", function()
+	local prefix = function(p) return ({ ["Alquimia"] = "Alchemy" })[p] end
+	eq(ns.TranslateProfessionText("Alquimia: Transmutar: arcanita", "Transmutar: arcanita", "Transmute: Arcanite", prefix),
+		"Alchemy: Transmute: Arcanite")
+end)
+
+test("profession link no prefix", function()
+	eq(ns.TranslateProfessionText("Transmutar: arcanita", "Transmutar: arcanita", "Transmute: Arcanite", function() end),
+		"Transmute: Arcanite")
+end)
+
+test("profession link unknown prefix kept", function()
+	eq(ns.TranslateProfessionText("Foo: Transmutar: arcanita", "Transmutar: arcanita", "Transmute: Arcanite", function() end),
+		"Foo: Transmute: Arcanite")
+end)
+
+test("profession link name mismatch", function()
+	eq(ns.TranslateProfessionText("Algo distinto", "Transmutar: arcanita", "Transmute: Arcanite", function() end), nil)
+end)
+
+test("text spell name", function()
+	local function spells(name) return ({ ["Bola de fuego"] = "Fireball" })[name] end
+	eq(ns.TranslateText("Bola de fuego", toEnglish, questToEnglish, spells), "Fireball")
+end)
+
 test("replace plain no match", function()
 	eq(ns.ReplacePlain("abc", "zz", "y"), "abc")
 end)

@@ -11,6 +11,7 @@ Harvest.lua
 Probe.lua
 Display\Tooltip.lua
 Display\Chat.lua
+Display\Spells.lua
 Display\Quests.lua
 Display\Windows.lua
 Display\Sweeper.lua

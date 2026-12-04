@@ -216,8 +216,39 @@ driver:SetScript("OnEvent", function(_, event, id, ok)
 	end
 end)
 
-ns.slash["harvest"] = Start
+-- Spells are local, scan fast
+local MAX_SPELL_ID = 1500000
+local SPELLS_PER_FRAME = 5000
+local spellDriver = CreateFrame("Frame")
+
+local function StartSpells()
+	local build = ns.CurrentBuild()
+	if ns.db.spellsBuild == build then return end
+	local id = ns.db.spellCursor or 0
+	ns.Print("collecting spell names...")
+	spellDriver:SetScript("OnUpdate", function(self)
+		for _ = 1, SPELLS_PER_FRAME do
+			id = id + 1
+			if id > MAX_SPELL_ID then
+				self:SetScript("OnUpdate", nil)
+				ns.db.spellsBuild = build
+				ns.db.spellCursor = nil
+				ns.Print(("spell names done: %d"):format(Count(ns.db.spells)))
+				return
+			end
+			local name = ns.ClientSpellName(id)
+			if name and name ~= "" then ns.db.spells[id] = name end
+		end
+		ns.db.spellCursor = id
+	end)
+end
+
+ns.slash["harvest"] = function(rest)
+	StartSpells()
+	Start(rest)
+end
 
 function ns.OnLogin()
+	StartSpells()
 	if ns.db.build ~= ns.CurrentBuild() then Start() end
 end

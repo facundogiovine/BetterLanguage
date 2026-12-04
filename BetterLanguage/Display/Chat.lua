@@ -12,7 +12,7 @@ local EVENTS = {
 ns.OnDisplay(function()
 	local function Filter(_, _, msg, ...)
 		if not ns.db.enabled then return false end
-		local rewritten = ns.RewriteLinks(msg, ns.ItemName, ns.QuestName)
+		local rewritten = ns.RewriteLinks(msg, ns.ItemName, ns.QuestName, ns.SpellLink)
 		if rewritten ~= msg then return false, rewritten, ... end
 		return false
 	end
@@ -24,7 +24,7 @@ ns.OnDisplay(function()
 	local function OnTextChanged(editBox)
 		if not ns.db.enabled then return end
 		local text = editBox:GetText()
-		local rewritten = ns.RewriteLinks(text, ns.ItemName, ns.QuestName)
+		local rewritten = ns.RewriteLinks(text, ns.ItemName, ns.QuestName, ns.SpellLink)
 		if rewritten == text then return end
 		local cursor = editBox:GetCursorPosition()
 		editBox:SetText(rewritten)

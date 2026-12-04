@@ -23,6 +23,17 @@ function ns.QuestName(id)
 	return ns.db.quests[id]
 end
 
+function ns.SpellName(id)
+	if not id or not ns.db or not ns.db.enabled then return nil end
+	return ns.db.spells[id]
+end
+
+-- Spell name from client data
+function ns.ClientSpellName(id)
+	if C_Spell and C_Spell.GetSpellName then return C_Spell.GetSpellName(id) end
+	if GetSpellInfo then return (GetSpellInfo(id)) end
+end
+
 function ns.CurrentBuild()
 	return select(2, GetBuildInfo())
 end
@@ -34,6 +45,7 @@ local function InitDB()
 	db.items = db.items or {}
 	db.itemLines = db.itemLines or {}
 	db.quests = db.quests or {}
+	db.spells = db.spells or {}
 	db.strings = db.strings or {}
 	db.cursor = db.cursor or { item = 0, quest = 0 }
 	if db.enabled == nil then db.enabled = true end
@@ -48,8 +60,8 @@ end
 
 ns.slash[""] = function()
 	local db = ns.db
-	ns.Print(("mode %s, display %s, %d items, %d quests"):format(
-		ns.mode, db.enabled and "on" or "off", Count(db.items), Count(db.quests)))
+	ns.Print(("mode %s, display %s, %d items, %d quests, %d spells"):format(
+		ns.mode, db.enabled and "on" or "off", Count(db.items), Count(db.quests), Count(db.spells)))
 	if db.build ~= ns.CurrentBuild() then
 		ns.Print("English data is missing or from an older build. Set text to English and run /bl harvest.")
 	end
@@ -91,10 +103,27 @@ function ns.QuestLogEntries()
 end
 
 -- Spanish name to ID
-local itemIndex, questIndex = {}, {}
+local itemIndex, questIndex, spellIndex = {}, {}, {}
 
 function ns.SpanishItemToID(name)
 	return name and itemIndex[name]
+end
+
+function ns.SpanishSpellToID(name)
+	return name and spellIndex[name]
+end
+
+function ns.SpellFromSpanish(name)
+	return ns.SpellName(ns.SpanishSpellToID(name))
+end
+
+-- English text for spell links
+function ns.SpellLink(kind, id, shown)
+	if kind == "talent" then return ns.SpellFromSpanish(shown) end
+	local english = ns.SpellName(id)
+	local spanish = ns.ClientSpellName(id)
+	if not english or not spanish then return nil end
+	return ns.TranslateProfessionText(shown, spanish, english, ns.SpellFromSpanish)
 end
 
 function ns.SpanishQuestToID(name)
@@ -121,10 +150,11 @@ ns.OnDisplay(function()
 	local ids = {}
 	for id in pairs(ns.db.items) do table.insert(ids, { "item", id }) end
 	for id in pairs(ns.db.quests) do table.insert(ids, { "quest", id }) end
+	for id in pairs(ns.db.spells) do table.insert(ids, { "spell", id }) end
 	local i = 1
 	local builder = CreateFrame("Frame")
 	builder:SetScript("OnUpdate", function(self)
-		for _ = 1, 500 do
+		for _ = 1, 2000 do
 			local entry = ids[i]
 			if not entry then
 				self:SetScript("OnUpdate", nil)
@@ -134,6 +164,9 @@ ns.OnDisplay(function()
 			if entry[1] == "item" then
 				local name = C_Item.GetItemNameByID(entry[2])
 				if name then itemIndex[name] = entry[2] end
+			elseif entry[1] == "spell" then
+				local name = ns.ClientSpellName(entry[2])
+				if name and not spellIndex[name] then spellIndex[name] = entry[2] end
 			else
 				local title = QuestTitle(entry[2])
 				if title then questIndex[title] = entry[2] end

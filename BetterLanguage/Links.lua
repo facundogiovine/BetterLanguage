@@ -1,11 +1,19 @@
 local _, ns = ...
 
 -- Swap names inside item/quest links
-function ns.RewriteLinks(text, itemName, questName)
+local SPELL_KINDS = { spell = true, enchant = true, talent = true }
+
+function ns.RewriteLinks(text, itemName, questName, spellLink)
 	if not text or not text:find("|H", 1, true) then return text end
 	return (text:gsub("|H(%a+):(%d+)([^|]*)|h%[(.-)%]|h", function(kind, id, rest, name)
-		local lookup = (kind == "item" and itemName) or (kind == "quest" and questName)
-		local english = lookup and lookup(tonumber(id))
+		local english
+		if kind == "item" and itemName then
+			english = itemName(tonumber(id))
+		elseif kind == "quest" and questName then
+			english = questName(tonumber(id))
+		elseif SPELL_KINDS[kind] and spellLink then
+			english = spellLink(kind, tonumber(id), name)
+		end
 		if not english then return nil end
 		return "|H" .. kind .. ":" .. id .. rest .. "|h[" .. english .. "]|h"
 	end))
@@ -20,12 +28,21 @@ function ns.TranslateObjective(text, toEnglish)
 	return lead .. english .. rest
 end
 
--- Item, quest or objective text
-function ns.TranslateText(text, itemToEnglish, questToEnglish)
+-- "Profession: Spell" link text
+function ns.TranslateProfessionText(shown, spanishName, english, prefixToEnglish)
+	if shown == spanishName then return english end
+	local suffix = ": " .. spanishName
+	if #shown <= #suffix or shown:sub(-#suffix) ~= suffix then return nil end
+	local prefix = shown:sub(1, #shown - #suffix)
+	return (prefixToEnglish(prefix) or prefix) .. ": " .. english
+end
+
+-- Item, quest, spell or objective
+function ns.TranslateText(text, itemToEnglish, questToEnglish, spellToEnglish)
 	if not text or text == "" then return nil end
 	local open, core, close = text:match("^(|c%x%x%x%x%x%x%x%x)(.-)(|r)$")
 	local plain = core or text
-	local english = itemToEnglish(plain) or questToEnglish(plain)
+	local english = itemToEnglish(plain) or questToEnglish(plain) or (spellToEnglish and spellToEnglish(plain))
 	if not english then
 		local lead, name = plain:match("^(%s*%-?%s*%d+/%d+ )(.+)$")
 		local item = name and itemToEnglish(name)
