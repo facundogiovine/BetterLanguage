@@ -19,4 +19,19 @@ ns.OnDisplay(function()
 	for _, event in ipairs(EVENTS) do
 		ChatFrame_AddMessageEventFilter(event, Filter)
 	end
+
+	-- Outgoing links in English
+	local function OnTextChanged(editBox)
+		if not ns.db.enabled then return end
+		local text = editBox:GetText()
+		local rewritten = ns.RewriteLinks(text, ns.ItemName, ns.QuestName)
+		if rewritten == text then return end
+		local cursor = editBox:GetCursorPosition()
+		editBox:SetText(rewritten)
+		editBox:SetCursorPosition(math.max(0, cursor + #rewritten - #text))
+	end
+	for i = 1, NUM_CHAT_WINDOWS or 10 do
+		local editBox = _G["ChatFrame" .. i .. "EditBox"]
+		if editBox then editBox:HookScript("OnTextChanged", OnTextChanged) end
+	end
 end)
