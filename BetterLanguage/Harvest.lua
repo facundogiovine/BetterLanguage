@@ -2,7 +2,7 @@ local _, ns = ...
 
 if ns.mode ~= "harvest" then return end
 
-local MAX_ITEM_ID = 250000
+local MAX_ITEM_ID = 400000
 local MAX_QUEST_ID = 100000
 local ITEM_EMPTY_GAP = 20000
 local QUEST_EMPTY_GAP = 3000
@@ -105,6 +105,7 @@ local function NextPhase()
 		state.phase = "quest"
 		state.lastFound = ns.db.cursor.quest
 		state.batch = nil
+		state.answers, state.ok, state.saved = 0, 0, 0
 	else
 		Finish()
 	end
@@ -150,15 +151,24 @@ local function OnUpdate()
 	end
 	if GetTime() - state.lastPrint > PROGRESS_EVERY then
 		state.lastPrint = GetTime()
-		ns.Print(("harvest %s %d / %d"):format(state.phase, ns.db.cursor[state.phase], phase.max))
+		ns.Print(("harvest %s %d / %d (answers %d, found %d, saved %d)"):format(
+			state.phase, ns.db.cursor[state.phase], phase.max, state.answers, state.ok, state.saved))
 	end
 end
 
-local function Resolve(id, ok)
-	local batch = state and state.batch
-	if not batch or not batch.pending[id] then return end
-	batch.pending[id] = nil
-	if ok and PHASES[state.phase].store(id) then state.lastFound = id end
+-- Late answers still get saved
+local function Resolve(kind, id, ok)
+	local batch = state and state.phase == kind and state.batch
+	if batch then batch.pending[id] = nil end
+	local saved = ok and PHASES[kind].store(id)
+	if state and state.phase == kind then
+		state.answers = state.answers + 1
+		if ok then state.ok = state.ok + 1 end
+		if saved then
+			state.saved = state.saved + 1
+			if id > state.lastFound then state.lastFound = id end
+		end
+	end
 end
 
 local function Start(rest)
@@ -184,7 +194,13 @@ local function Start(rest)
 		ns.db.cursor = { item = 0, quest = 0, build = build, full = ns.db.cursor.full }
 	end
 	ns.db.strings = ns.CollectStatGlobals(_G)
-	state = { phase = "item", lastFound = ns.db.cursor.item, lastPrint = GetTime() }
+	-- Redo after limit or fix
+	if ns.db.cursor.itemDone and ns.db.cursor.item < MAX_ITEM_ID then ns.db.cursor.itemDone = false end
+	if (ns.db.cursor.questVersion or 1) < 2 then
+		ns.db.cursor.quest = 0
+		ns.db.cursor.questVersion = 2
+	end
+	state = { phase = "item", lastFound = ns.db.cursor.item, lastPrint = GetTime(), answers = 0, ok = 0, saved = 0 }
 	if ns.db.cursor.itemDone then
 		if not CanRequestQuests() then
 			state = nil
@@ -204,9 +220,9 @@ driver:RegisterEvent("QUEST_LOG_UPDATE")
 driver:RegisterEvent("QUEST_DETAIL")
 driver:SetScript("OnEvent", function(_, event, id, ok)
 	if event == "ITEM_DATA_LOAD_RESULT" then
-		if state and state.phase == "item" then Resolve(id, ok) end
+		Resolve("item", id, ok)
 	elseif event == "QUEST_DATA_LOAD_RESULT" then
-		if state and state.phase == "quest" then Resolve(id, ok) end
+		Resolve("quest", id, ok)
 	elseif event == "QUEST_DETAIL" then
 		local questID = GetQuestID and GetQuestID()
 		if questID and questID > 0 then ns.db.quests[questID] = GetTitleText() end
