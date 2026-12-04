@@ -88,6 +88,24 @@ ns.slash["off"] = function()
 	ns.Print("display off")
 end
 
+ns.slash["cast"] = function()
+	local name, _, _, _, _, _, _, _, id = UnitCastingInfo("player")
+	ns.lastCast = id and { id = id, name = name } or ns.lastCast
+	local last = ns.lastCast
+	if not last then
+		ns.Print("cast something first, then /bl cast")
+		return
+	end
+	ns.Print(("spell %d: %s -> %s"):format(last.id, tostring(last.name), tostring(ns.SpellName(last.id))))
+end
+
+local castWatcher = CreateFrame("Frame")
+castWatcher:RegisterUnitEvent("UNIT_SPELLCAST_START", "player")
+castWatcher:SetScript("OnEvent", function()
+	local name, _, _, _, _, _, _, _, id = UnitCastingInfo("player")
+	if id then ns.lastCast = { id = id, name = name } end
+end)
+
 ns.slash["harvest"] = function()
 	ns.Print("set the game text to English first, then /bl harvest.")
 end

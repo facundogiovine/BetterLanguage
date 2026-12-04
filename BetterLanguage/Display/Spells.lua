@@ -9,11 +9,19 @@ local function SetFirstLine(tooltip, english)
 	end
 end
 
-local function HookCastText(fs)
+local function CastSpellID(bar)
+	local unit = bar and bar.unit
+	if not unit then return nil end
+	local id = select(9, UnitCastingInfo(unit))
+	if not id and UnitChannelInfo then id = select(8, UnitChannelInfo(unit)) end
+	return id
+end
+
+local function HookCastText(fs, bar)
 	if not fs or not fs.SetText then return end
 	hooksecurefunc(fs, "SetText", function(self, text)
 		if not ns.db.enabled then return end
-		local english = ns.SpellFromSpanish(text)
+		local english = ns.SpellName(CastSpellID(bar)) or ns.SpellFromSpanish(text)
 		if english and english ~= text then self:SetText(english) end
 	end)
 end
@@ -41,6 +49,6 @@ ns.OnDisplay(function()
 	for _, name in ipairs({ "PlayerCastingBarFrame", "CastingBarFrame", "PetCastingBarFrame",
 		"TargetFrameSpellBar", "FocusFrameSpellBar" }) do
 		local bar = _G[name]
-		if bar then HookCastText(bar.Text or _G[name .. "Text"]) end
+		if bar then HookCastText(bar.Text or _G[name .. "Text"], bar) end
 	end
 end)
