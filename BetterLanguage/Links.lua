@@ -11,6 +11,15 @@ function ns.RewriteLinks(text, itemName, questName)
 	end))
 end
 
+-- Item name in "Name: x/y"
+function ns.TranslateObjective(text, toEnglish)
+	if not text then return text end
+	local lead, name, rest = text:match("^(%s*%-?%s*)(.-)(: %d+/%d+.*)$")
+	local english = name and toEnglish(name)
+	if not english then return text end
+	return lead .. english .. rest
+end
+
 -- Replace first plain substring
 function ns.ReplacePlain(text, old, new)
 	if not text or not old or old == "" then return text end

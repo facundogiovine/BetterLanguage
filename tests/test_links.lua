@@ -41,6 +41,28 @@ test("replace plain keeps surroundings", function()
 	eq(ns.ReplacePlain("  [10] Paño (x)", "Paño (x)", "Cloth"), "  [10] Cloth")
 end)
 
+local function toEnglish(name) return ({ ["Colmillo de lobo"] = "Wolf Fang" })[name] end
+
+test("objective item", function()
+	eq(ns.TranslateObjective("Colmillo de lobo: 3/8", toEnglish), "Wolf Fang: 3/8")
+end)
+
+test("tracker objective with dash", function()
+	eq(ns.TranslateObjective(" - Colmillo de lobo: 3/8", toEnglish), " - Wolf Fang: 3/8")
+end)
+
+test("objective completed suffix", function()
+	eq(ns.TranslateObjective("Colmillo de lobo: 8/8 (Completado)", toEnglish), "Wolf Fang: 8/8 (Completado)")
+end)
+
+test("objective not an item", function()
+	eq(ns.TranslateObjective("Lobo asesinado: 3/8", toEnglish), "Lobo asesinado: 3/8")
+end)
+
+test("objective plain text", function()
+	eq(ns.TranslateObjective("Habla con Marshal", toEnglish), "Habla con Marshal")
+end)
+
 test("replace plain no match", function()
 	eq(ns.ReplacePlain("abc", "zz", "y"), "abc")
 end)
