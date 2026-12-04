@@ -130,11 +130,8 @@ end
 
 -- Learn log titles for tracker
 local function ScanLog()
-	for i = 1, GetNumQuestLogEntries() do
-		local title, _, _, isHeader, _, _, _, questID = GetQuestLogTitle(i)
-		if not isHeader then ns.RememberQuest(title, questID) end
-	end
-	UpdateTracker()
+	for _, entry in ipairs(ns.QuestLogEntries()) do ns.RememberQuest(entry.title, entry.id) end
+	if QuestWatchFrame then UpdateTracker() end
 end
 
 ns.OnDisplay(function()

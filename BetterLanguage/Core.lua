@@ -69,6 +69,27 @@ ns.slash["harvest"] = function()
 	ns.Print("set the game text to English first, then /bl harvest.")
 end
 
+-- Title and ID per log entry
+function ns.QuestLogEntries()
+	local out = {}
+	if C_QuestLog and C_QuestLog.GetInfo then
+		for i = 1, C_QuestLog.GetNumQuestLogEntries() do
+			local info = C_QuestLog.GetInfo(i)
+			if info and not info.isHeader and info.questID and info.questID > 0 then
+				table.insert(out, { title = info.title, id = info.questID })
+			end
+		end
+	elseif GetQuestLogTitle then
+		for i = 1, GetNumQuestLogEntries() do
+			local title, _, _, isHeader, _, _, _, questID = GetQuestLogTitle(i)
+			if not isHeader and questID and questID > 0 then
+				table.insert(out, { title = title, id = questID })
+			end
+		end
+	end
+	return out
+end
+
 -- Spanish name to ID
 local itemIndex, questIndex = {}, {}
 

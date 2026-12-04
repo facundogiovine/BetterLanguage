@@ -198,10 +198,7 @@ driver:SetScript("OnEvent", function(_, event, id, ok)
 		if questID and questID > 0 then ns.db.quests[questID] = GetTitleText() end
 	elseif event == "QUEST_LOG_UPDATE" and ns.db then
 		-- Save titles seen in log
-		for i = 1, GetNumQuestLogEntries() do
-			local title, _, _, isHeader, _, _, _, questID = GetQuestLogTitle(i)
-			if not isHeader and questID and questID > 0 then ns.db.quests[questID] = title end
-		end
+		for _, entry in ipairs(ns.QuestLogEntries()) do ns.db.quests[entry.id] = entry.title end
 	end
 end)
 

@@ -20,6 +20,26 @@ function ns.TranslateObjective(text, toEnglish)
 	return lead .. english .. rest
 end
 
+-- Item, quest or objective text
+function ns.TranslateText(text, itemToEnglish, questToEnglish)
+	if not text or text == "" then return nil end
+	local open, core, close = text:match("^(|c%x%x%x%x%x%x%x%x)(.-)(|r)$")
+	local plain = core or text
+	local english = itemToEnglish(plain) or questToEnglish(plain)
+	if not english then
+		local lead, name = plain:match("^(%s*%-?%s*%d+/%d+ )(.+)$")
+		local item = name and itemToEnglish(name)
+		if item then
+			english = lead .. item
+		else
+			local translated = ns.TranslateObjective(plain, itemToEnglish)
+			if translated ~= plain then english = translated end
+		end
+	end
+	if not english then return nil end
+	return core and (open .. english .. close) or english
+end
+
 -- Replace first plain substring
 function ns.ReplacePlain(text, old, new)
 	if not text or not old or old == "" then return text end

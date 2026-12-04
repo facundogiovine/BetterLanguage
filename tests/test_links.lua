@@ -63,6 +63,28 @@ test("objective plain text", function()
 	eq(ns.TranslateObjective("Habla con Marshal", toEnglish), "Habla con Marshal")
 end)
 
+local function questToEnglish(name) return ({ ["Una amenaza interna"] = "A Threat Within" })[name] end
+
+test("text exact item", function()
+	eq(ns.TranslateText("Colmillo de lobo", toEnglish, questToEnglish), "Wolf Fang")
+end)
+
+test("text colored item", function()
+	eq(ns.TranslateText("|cff1eff00Colmillo de lobo|r", toEnglish, questToEnglish), "|cff1eff00Wolf Fang|r")
+end)
+
+test("text quest title", function()
+	eq(ns.TranslateText("Una amenaza interna", toEnglish, questToEnglish), "A Threat Within")
+end)
+
+test("text objective", function()
+	eq(ns.TranslateText("3/8 Colmillo de lobo", toEnglish, questToEnglish), "3/8 Wolf Fang")
+end)
+
+test("text unrelated", function()
+	eq(ns.TranslateText("Habla con el lobo", toEnglish, questToEnglish), nil)
+end)
+
 test("replace plain no match", function()
 	eq(ns.ReplacePlain("abc", "zz", "y"), "abc")
 end)
